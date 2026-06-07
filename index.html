@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Techfest 2026 - IIT Bombay</title>
+    <style>
+        /* CSS Reset & Setup */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background: #0a0a1a;
+            color: white;
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+        }
+
+        #scroll-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Sections layout */
+        section {
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            pointer-events: none;
+            /* Let clicks pass through to canvas */
+        }
+
+        /* Interactive DOM Elements */
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Loading Screen */
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: #0a0a1a;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.5s;
+        }
+
+        .logo-3d {
+            font-size: 5rem;
+            font-weight: 900;
+            color: #00f5ff;
+            animation: pulseGlow 2s infinite ease-in-out;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            color: #ffd700;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                text-shadow: 0 0 10px #00f5ff;
+                transform: scale(1);
+            }
+
+            50% {
+                text-shadow: 0 0 40px #00f5ff, 0 0 80px #00f5ff;
+                transform: scale(1.05);
+            }
+
+            100% {
+                text-shadow: 0 0 10px #00f5ff;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* UI Overlays */
+        #fps {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            color: #00f5ff;
+            font-family: monospace;
+            font-size: 14px;
+            z-index: 1000;
+            text-shadow: 0 0 5px #00f5ff;
+        }
+
+        #audio-toggle {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #00f5ff;
+            color: #00f5ff;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 1000;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: 0.3s;
+            pointer-events: auto;
+        }
+
+        #audio-toggle:hover {
+            background: rgba(0, 245, 255, 0.2);
+            box-shadow: 0 0 15px rgba(0, 245, 255, 0.5);
+        }
+
+        /* Section 1: Hero */
+        .countdown-wrapper {
+            position: absolute;
+            bottom: 10%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .countdown-title {
+            color: #8b00ff;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        #countdown-timer {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Section 2: About */
+        .about-cards {
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: stretch;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2.5rem 2rem;
+            border-radius: 20px;
+            width: 320px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card:hover {
+            transform: translateY(-15px) scale(1.05);
+            box-shadow: 0 20px 50px rgba(0, 245, 255, 0.2);
+            border-color: rgba(0, 245, 255, 0.4);
+        }
+
+        .card h3 {
+            color: #00f5ff;
+            font-size: 1.4rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .card .stat {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: #8b00ff;
+            text-shadow: 0 0 20px rgba(139, 0, 255, 0.6);
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        /* Section 3: Events Popup */
+        .event-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            opacity: 0;
+            visibility: hidden;
+            background: rgba(10, 10, 26, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid #00f5ff;
+            padding: 3rem;
+            border-radius: 24px;
+            z-index: 100;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 60px rgba(0, 245, 255, 0.4);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .event-popup.active {
+            visibility: visible;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .event-popup h2 {
+            color: #ffd700;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .event-popup p {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .close-popup {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            line-height: 1;
+            transition: color 0.3s;
+        }
+
+        .close-popup:hover {
+            color: #ff0055;
+        }
+
+        /* Section 4: Competitions */
+        .prize-pool {
+            font-size: 5rem;
+            font-weight: 900;
+            color: #00ff00;
+            text-shadow: 0 0 30px rgba(0, 255, 0, 0.6);
+            opacity: 0;
+            transform: scale(0.5);
+        }
+
+        /* Section 5: Register */
+        #register-title {
+            font-size: 3.5rem;
+            margin-bottom: 3rem;
+            min-height: 4rem;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .register-btn {
+            padding: 1.2rem 3.5rem;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0a0a1a;
+            background: #00f5ff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.6);
+            z-index: 1;
+        }
+
+        .register-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(0, 245, 255, 1);
+            background: #fff;
+        }
+
+        .register-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+            transition: 0.5s;
+            z-index: -1;
+        }
+
+        .register-btn:hover::before {
+            left: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .about-cards {
+                flex-direction: column;
+                align-items: center;
+                gap: 1.5rem;
+            }
+
+            .card {
+                width: 90%;
+                padding: 1.5rem;
+            }
+
+            .card .stat {
+                font-size: 2.5rem;
+            }
+
+            .prize-pool {
+                font-size: 3rem;
+            }
+
+            #register-title {
+                font-size: 2rem;
+            }
+
+            #countdown-timer {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loading" class="interactive">
+        <div class="logo-3d">TF26</div>
+        <div class="loading-text">Initializing Universe...</div>
+    </div>
+
+    <!-- UI Overlays -->
+    <div id="fps" class="interactive">FPS: 0</div>
+    <div id="audio-toggle" title="Toggle Ambient Audio">🔈</div>
+
+    <!-- Event Popup -->
+    <div class="event-popup" id="event-popup">
+        <button class="close-popup interactive" id="close-popup">&times;</button>
+        <h2 id="popup-title">Event</h2>
+        <p>Prepare to test your limits. Join thousands of innovators and pioneers in the ultimate showcase of technology
+            and creativity.</p>
+        <button class="register-btn interactive" style="font-size: 1.2rem; padding: 0.8rem 2rem;">Explore</button>
+    </div>
+
+    <!-- Background WebGL Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Scrollable Content -->
+    <div id="scroll-content">
+        <!-- Section 1 -->
+        <section id="hero">
+            <div class="countdown-wrapper interactive">
+                <div class="countdown-title">Commencing In</div>
+                <div id="countdown-timer">00:00:00</div>
+            </div>
+        </section>
+
+        <!-- Section 2 -->
+        <section id="about">
+            <div class="about-cards">
+                <div class="card interactive">
+                    <h3>Asia's Largest</h3>
+                    <div class="stat"><span class="stat-number" data-target="1">0</span>st</div>
+                    <p>Tech Festival</p>
+                </div>
+                <div class="card interactive">
+                    <h3>Participants</h3>
+                    <div class="stat"><span class="stat-number" data-target="100000">0</span>+</div>
+                    <p>Global Attendees</p>
+                </div>
+                <div class="card interactive">
+                    <h3>Reach</h3>
+                    <div class="stat"><span class="stat-number" data-target="150">0</span>+</div>
+                    <p>Countries Represented</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3 -->
+        <section id="events">
+            <!-- 3D Carousel is rendered here by WebGL -->
+        </section>
+
+        <!-- Section 4 -->
+        <section id="competitions">
+            <div class="prize-pool interactive">Rs. 1 Crore+</div>
+        </section>
+
+        <!-- Section 5 -->
+        <section id="register">
+            <h2 id="register-title" class="interactive"></h2>
+            <button class="register-btn interactive" id="register-btn">Register Now</button>
+        </section>
+    </div>
+
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+        import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+        // --- Core Setup ---
+        const isMobile = window.innerWidth < 768;
+        window.scrollTo(0, 0);
+
+        const canvas = document.getElementById('bg-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a0a1a, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 0); // Camera starts at Y=0
+        scene.add(camera); // Add camera to scene to attach objects to it
+
+        // --- Post Processing ---
+        const renderPass = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth / (isMobile ? 4 : 2), window.innerHeight / (isMobile ? 4 : 2)),
+            1.5, 0.4, 0.85
+        );
+        bloomPass.threshold = 0.1;
+        bloomPass.strength = 1.0;
+        bloomPass.radius = 0.5;
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderPass);
+        composer.addPass(bloomPass);
+
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const pointLight = new THREE.PointLight(0x00f5ff, 2, 100);
+        pointLight.position.set(5, 5, 5);
+        camera.add(pointLight); // Light follows camera
+
+        // --- Global Variables ---
+        let globalFont = null;
+        let globeGroup, textGroup, textMesh1, textMesh2;
+        let shapesGroup;
+        let carouselGroup;
+        let compParticlesGeo, compPosArray, morphState = { value: 0 };
+        const compTargetPos1 = [], compTargetPos2 = [], compTargetPos3 = [];
+        const compParticlesCount = isMobile ? 2500 : 6000;
+        let wormhole;
+
+        // Mouse handling
+        const mouse = new THREE.Vector2(-2, -2);
+        const raycaster = new THREE.Raycaster();
+        let targetCameraRot = { x: 0, y: 0 };
+
+        // --- Asset Loading ---
+        const init = async () => {
+            const textureLoader = new THREE.TextureLoader();
+            const loadTexture = (url) => new Promise((resolve) => textureLoader.load(url, resolve, undefined, () => resolve(null)));
+
+            const [font, earthMap, earthSpec, earthNormal, earthClouds] = await Promise.all([
+                new Promise((resolve) => {
+                    const fontLoader = new FontLoader();
+                    fontLoader.load('https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json', resolve, undefined, () => resolve(null));
+                }),
+                loadTexture('https://unpkg.com/three@0.160.0/examples/textures/planets/earth_atmos_2048.jpg'),
+                loadTexture('https://unpkg.com/three@0.160.0/examples/textures/planets/earth_specular_2048.jpg'),
+                loadTexture('https://unpkg.com/three@0.160.0/examples/textures/planets/earth_normal_2048.jpg'),
+                loadTexture('https://unpkg.com/three@0.160.0/examples/textures/planets/earth_clouds_1024.png')
+            ]);
+
+            globalFont = font;
+            if (earthMap) earthMap.colorSpace = THREE.SRGBColorSpace;
+            window.earthMap = earthMap;
+            window.earthSpec = earthSpec;
+            window.earthNormal = earthNormal;
+            window.earthClouds = earthClouds;
+
+            buildScene();
+            setupScrollAnimations();
+            setupEventListeners();
+
+            // Smooth Cinematic Loading Transition
+            const loader = document.getElementById('loading');
+            gsap.to(loader, { opacity: 0, duration: 1.5, ease: "power2.inOut", onComplete: () => loader.style.display = 'none' });
+
+            gsap.from(camera.position, { z: 15, duration: 3, ease: "power3.out" });
+            if (textGroup) {
+                gsap.from(textGroup.scale, { x: 0, y: 0, z: 0, duration: 2.5, ease: "back.out(1.5)", delay: 0.5 });
+            }
+
+            animate();
+        };
+
+        const buildScene = () => {
+            // --- Global Starfield ---
+            const starsCount = isMobile ? 1500 : 3500;
+            const starsGeo = new THREE.BufferGeometry();
+            const starsPos = new Float32Array(starsCount * 3);
+            for (let i = 0; i < starsCount * 3; i += 3) {
+                starsPos[i] = (Math.random() - 0.5) * 100;
+                starsPos[i + 1] = (Math.random() - 0.5) * 200 - 40; // Span vertical scroll distance
+                starsPos[i + 2] = (Math.random() - 0.5) * 60 - 20;
+            }
+            starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+            const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.6 });
+            scene.add(new THREE.Points(starsGeo, starsMat));
+
+            // --- SECTION 1: HERO ---
+            globeGroup = new THREE.Group();
+            globeGroup.position.set(0, 0, -8);
+            camera.add(globeGroup); // Attach to camera!
+
+            // Atmosphere Shader (Outer Glow)
+            const atmosphereMat = new THREE.ShaderMaterial({
+                vertexShader: `varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+                fragmentShader: `varying vec3 vNormal; void main() { float intensity = pow(0.55 - dot(vNormal, vec3(0, 0, 1.0)), 3.0); gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity * 1.5; }`,
+                blending: THREE.AdditiveBlending,
+                side: THREE.BackSide,
+                transparent: true
+            });
+            const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(2.2, 64, 64), atmosphereMat);
+            globeGroup.add(atmosphere);
+
+            // Inner Glow Shader (Fresnel)
+            const innerAtmoMat = new THREE.ShaderMaterial({
+                vertexShader: `varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+                fragmentShader: `varying vec3 vNormal; void main() { float intensity = pow(1.05 - dot(vNormal, vec3(0, 0, 1.0)), 3.0); gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity * 0.5; }`,
+                blending: THREE.AdditiveBlending,
+                side: THREE.FrontSide,
+                transparent: true
+            });
+            const innerAtmo = new THREE.Mesh(new THREE.SphereGeometry(2.02, 64, 64), innerAtmoMat);
+            globeGroup.add(innerAtmo);
+
+            // Photorealistic Globe
+            const globeGeo = new THREE.SphereGeometry(2, 64, 64);
+            const globeMat = window.earthMap ? new THREE.MeshPhongMaterial({
+                map: window.earthMap,
+                specularMap: window.earthSpec,
+                normalMap: window.earthNormal,
+                specular: new THREE.Color(0x333333),
+                shininess: 15
+            }) : new THREE.MeshStandardMaterial({ color: 0x0a0a1a, wireframe: true, emissive: 0x00f5ff, emissiveIntensity: 0.5 });
+            const globe = new THREE.Mesh(globeGeo, globeMat);
+            globeGroup.add(globe);
+
+            // Clouds Layer
+            if (window.earthClouds) {
+                const cloudGeo = new THREE.SphereGeometry(2.03, 64, 64);
+                const cloudMat = new THREE.MeshLambertMaterial({
+                    map: window.earthClouds,
+                    transparent: true,
+                    opacity: 0.6,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const clouds = new THREE.Mesh(cloudGeo, cloudMat);
+                globeGroup.add(clouds);
+                window.cloudsMesh = clouds;
+            }
+
+            // Orbit Ring
+            const ringGeo = new THREE.TorusGeometry(3.5, 0.03, 16, 100);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2.5;
+            globeGroup.add(ring);
+
+            // 3D Text
+            textGroup = new THREE.Group();
+            globeGroup.add(textGroup);
+            if (globalFont) {
+                const textMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffd700, emissiveIntensity: 0.8 });
+                const t1Geo = new TextGeometry('TECHFEST 2026', { font: globalFont, size: isMobile ? 0.4 : 0.6, height: 0.1 });
+                t1Geo.center();
+                textMesh1 = new THREE.Mesh(t1Geo, textMat);
+                textMesh1.position.y = 1.2;
+                textGroup.add(textMesh1);
+
+                const t2Geo = new TextGeometry('IIT Bombay', { font: globalFont, size: isMobile ? 0.2 : 0.3, height: 0.05 });
+                t2Geo.center();
+                textMesh2 = new THREE.Mesh(t2Geo, textMat);
+                textMesh2.position.y = 0.2;
+                textGroup.add(textMesh2);
+            }
+
+            // --- SECTION 2: ABOUT ---
+            shapesGroup = new THREE.Group();
+            shapesGroup.position.y = -20;
+            scene.add(shapesGroup);
+
+            const shapeMat = new THREE.MeshStandardMaterial({ color: 0x8b00ff, wireframe: true, emissive: 0x8b00ff, emissiveIntensity: 0.6 });
+            const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(2), shapeMat);
+            ico.position.set(-5, 0, -6);
+            shapesGroup.add(ico);
+            const tor = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.5, 16, 50), shapeMat);
+            tor.position.set(5, 2, -8);
+            shapesGroup.add(tor);
+            const oct = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), shapeMat);
+            oct.position.set(2, -4, -5);
+            shapesGroup.add(oct);
+
+            // --- SECTION 3: EVENTS CAROUSEL ---
+            carouselGroup = new THREE.Group();
+            carouselGroup.position.y = -40;
+            scene.add(carouselGroup);
+
+            const categories = ['Robotics', 'AI & ML', 'Coding', 'Science', 'Creative', 'Innovation'];
+            const colors = [0x00f5ff, 0xffd700, 0x8b00ff, 0x00ff00, 0xff00ff, 0xffa500];
+            const numCards = 6;
+            const cardGeo = new THREE.PlaneGeometry(3, 4);
+
+            for (let i = 0; i < numCards; i++) {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#0a0a1a'; ctx.fillRect(0, 0, 512, 512);
+                const colStr = '#' + colors[i].toString(16).padStart(6, '0');
+                ctx.strokeStyle = colStr; ctx.lineWidth = 15; ctx.strokeRect(0, 0, 512, 512);
+                ctx.fillStyle = colStr; ctx.font = 'bold 60px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(categories[i], 256, 256);
+
+                const texture = new THREE.CanvasTexture(c);
+                const cardMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
+                const card = new THREE.Mesh(cardGeo, cardMat);
+
+                const angle = (i / numCards) * Math.PI * 2;
+                const radius = isMobile ? 4 : 5.5;
+                card.position.x = Math.sin(angle) * radius;
+                card.position.z = Math.cos(angle) * radius;
+                card.rotation.y = angle;
+                card.userData = { category: categories[i] };
+                carouselGroup.add(card);
+            }
+
+            // --- SECTION 4: COMPETITIONS PARTICLES ---
+            compParticlesGeo = new THREE.BufferGeometry();
+            compPosArray = new Float32Array(compParticlesCount * 3);
+
+            // Targets 1: Cloud
+            for (let i = 0; i < compParticlesCount * 3; i++) compTargetPos1.push((Math.random() - 0.5) * 30);
+
+            // Targets 2: Text "COMPETE"
+            let textVerts = [];
+            if (globalFont) {
+                const compGeo = new TextGeometry('COMPETE', { font: globalFont, size: isMobile ? 1 : 1.8, height: 0.2 });
+                compGeo.center();
+                const pos = compGeo.attributes.position.array;
+                for (let i = 0; i < pos.length; i += 3) textVerts.push({ x: pos[i], y: pos[i + 1], z: pos[i + 2] });
+            } else {
+                textVerts.push({ x: 0, y: 0, z: 0 });
+            }
+            for (let i = 0; i < compParticlesCount; i++) {
+                let v = textVerts[i % textVerts.length];
+                compTargetPos2.push(v.x + (Math.random() - 0.5) * 0.1, v.y + (Math.random() - 0.5) * 0.1, v.z + (Math.random() - 0.5) * 0.1);
+            }
+
+            // Targets 3: Icons
+            for (let i = 0; i < compParticlesCount; i++) {
+                let icon = i % 3;
+                let angle = (i / compParticlesCount) * Math.PI * 20;
+                let r = 1 + Math.random() * 0.5;
+                let cx = (icon - 1) * (isMobile ? 2.5 : 4);
+                compTargetPos3.push(cx + Math.cos(angle) * r, Math.sin(angle) * r, (Math.random() - 0.5) * 0.5);
+            }
+
+            compParticlesGeo.setAttribute('position', new THREE.BufferAttribute(compPosArray, 3));
+            const compMat = new THREE.PointsMaterial({ color: 0x00ff00, size: 0.05, blending: THREE.AdditiveBlending, transparent: true });
+            const compMesh = new THREE.Points(compParticlesGeo, compMat);
+            compMesh.position.y = -60;
+            compMesh.position.z = -5;
+            scene.add(compMesh);
+            window.compMesh = compMesh;
+
+            // --- SECTION 5: REGISTER WORMHOLE ---
+            class WormholeCurve extends THREE.Curve {
+                getPoint(t, target = new THREE.Vector3()) {
+                    return target.set(Math.sin(t * Math.PI * 4) * 2, Math.cos(t * Math.PI * 4) * 2, -t * 50);
+                }
+            }
+            const whGeo = new THREE.TubeGeometry(new WormholeCurve(), 100, isMobile ? 3 : 5, 16, true);
+            const whMat = new THREE.MeshBasicMaterial({ color: 0x8b00ff, wireframe: true, transparent: true, opacity: 0.2 });
+            wormhole = new THREE.Mesh(whGeo, whMat);
+            wormhole.position.set(0, -80, -2);
+            scene.add(wormhole);
+
+            // --- GLOBAL MOUSE TRAIL ---
+            if (!isMobile) {
+                window.trailMeshes = [];
+                for (let i = 0; i < 15; i++) {
+                    let m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0 }));
+                    scene.add(m);
+                    window.trailMeshes.push(m);
+                }
+                window.trailTarget = new THREE.Vector3();
+            }
+        };
+
+        const setupScrollAnimations = () => {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Camera Y Movement (Moves down as we scroll)
+            gsap.to(camera.position, {
+                y: -80,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: "#scroll-content",
+                    start: "top top",
+                    end: "bottom bottom",
+                    scrub: true
+                }
+            });
+
+            // Hero Globe Shrink & Move to Top-Left
+            ScrollTrigger.create({
+                trigger: "#about",
+                start: "top bottom",
+                end: "top top",
+                scrub: true,
+                animation: gsap.timeline()
+                    .to(globeGroup.position, { x: isMobile ? -2 : -4.5, y: isMobile ? 3 : 2.5, z: -8 }, 0)
+                    .to(globeGroup.scale, { x: 0.25, y: 0.25, z: 0.25 }, 0)
+                    .to(textGroup.scale, { x: 0.01, y: 0.01, z: 0.01 }, 0) // shrink text
+            });
+
+            // About Cards Animation
+            gsap.from('.card', {
+                y: 100, opacity: 0, rotationX: 20,
+                stagger: 0.15,
+                scrollTrigger: { trigger: "#about", start: "top center" }
+            });
+
+            // About Stats Counter
+            gsap.utils.toArray('.stat-number').forEach(stat => {
+                gsap.fromTo(stat, { innerHTML: 0 }, {
+                    innerHTML: stat.dataset.target,
+                    duration: 2,
+                    snap: { innerHTML: 1 },
+                    scrollTrigger: { trigger: "#about", start: "top center" }
+                });
+            });
+
+            // Competitions Particle Morph
+            ScrollTrigger.create({
+                trigger: "#competitions",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+                onUpdate: self => { morphState.value = self.progress * 2.5; }
+            });
+
+            // Competitions Prize Reveal
+            ScrollTrigger.create({
+                trigger: "#competitions",
+                start: "center center",
+                onEnter: () => {
+                    gsap.fromTo('.prize-pool', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.5, ease: "elastic.out(1, 0.4)" });
+                }
+            });
+
+            // Register Typing effect
+            const rTitle = document.getElementById('register-title');
+            ScrollTrigger.create({
+                trigger: "#register",
+                start: "top center",
+                onEnter: () => {
+                    if (rTitle.innerText === "") {
+                        const txt = "Ready to Launch?";
+                        let i = 0;
+                        let int = setInterval(() => {
+                            rTitle.innerText += txt[i];
+                            i++;
+                            if (i === txt.length) clearInterval(int);
+                        }, 100);
+                    }
+                }
+            });
+        };
+
+        const setupEventListeners = () => {
+            // Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Mouse Move (Parallax & Trail & Raycaster)
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                targetCameraRot.y = -mouse.x * 0.05;
+                targetCameraRot.x = mouse.y * 0.05;
+
+                if (!isMobile && window.trailTarget) {
+                    let vec = new THREE.Vector3(mouse.x, mouse.y, 0.5);
+                    vec.unproject(camera);
+                    let dir = vec.sub(camera.position).normalize();
+                    window.trailTarget.copy(camera.position).add(dir.multiplyScalar(6));
+                }
+
+                if (window.isDraggingCarousel) {
+                    let delta = e.clientX - window.prevMouseX;
+                    window.carouselVel = delta * 0.003;
+                    window.prevMouseX = e.clientX;
+                }
+            });
+
+            // Carousel Drag
+            window.isDraggingCarousel = false;
+            window.carouselVel = 0;
+            window.addEventListener('mousedown', (e) => { window.isDraggingCarousel = true; window.prevMouseX = e.clientX; });
+            window.addEventListener('mouseup', () => window.isDraggingCarousel = false);
+            window.addEventListener('touchstart', (e) => { window.isDraggingCarousel = true; window.prevMouseX = e.touches[0].clientX; });
+            window.addEventListener('touchend', () => window.isDraggingCarousel = false);
+            window.addEventListener('touchmove', (e) => {
+                if (window.isDraggingCarousel) {
+                    let delta = e.touches[0].clientX - window.prevMouseX;
+                    window.carouselVel = delta * 0.005;
+                    window.prevMouseX = e.touches[0].clientX;
+                }
+            });
+
+            // Click Event for Carousel
+            window.addEventListener('click', () => {
+                raycaster.setFromCamera(mouse, camera);
+                if (carouselGroup) {
+                    const intersects = raycaster.intersectObjects(carouselGroup.children);
+                    if (intersects.length > 0 && intersects[0].object.userData.category) {
+                        document.getElementById('popup-title').innerText = intersects[0].object.userData.category;
+                        document.getElementById('event-popup').classList.add('active');
+                    }
+                }
+            });
+
+            document.getElementById('close-popup').addEventListener('click', () => {
+                document.getElementById('event-popup').classList.remove('active');
+            });
+
+            // Register CTA Click
+            document.getElementById('register-btn').addEventListener('click', (e) => {
+                e.target.innerText = "Processing...";
+
+                // Particle Explosion
+                const bGeo = new THREE.BufferGeometry();
+                const bCount = 1500;
+                const bPos = new Float32Array(bCount * 3);
+                const bVel = [];
+                for (let i = 0; i < bCount; i++) {
+                    bPos[i * 3] = camera.position.x;
+                    bPos[i * 3 + 1] = camera.position.y;
+                    bPos[i * 3 + 2] = camera.position.z - 3;
+                    bVel.push(new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5));
+                }
+                bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+                const bMat = new THREE.PointsMaterial({ color: 0x00f5ff, size: 0.1, transparent: true });
+                const burst = new THREE.Points(bGeo, bMat);
+                scene.add(burst);
+
+                let f = 0;
+                function anim() {
+                    if (f++ > 80) { scene.remove(burst); return; }
+                    const p = burst.geometry.attributes.position.array;
+                    for (let i = 0; i < bCount; i++) { p[i * 3] += bVel[i].x; p[i * 3 + 1] += bVel[i].y; p[i * 3 + 2] += bVel[i].z; }
+                    burst.geometry.attributes.position.needsUpdate = true;
+                    burst.material.opacity = 1 - (f / 80);
+                    requestAnimationFrame(anim);
+                }
+                anim();
+
+                setTimeout(() => { e.target.innerText = "Registered!"; }, 1500);
+            });
+
+            // Audio Toggle
+            let audioCtx, osc, filter, gain;
+            let isPlaying = false;
+            document.getElementById('audio-toggle').addEventListener('click', (e) => {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (!isPlaying) {
+                    audioCtx.resume();
+                    osc = audioCtx.createOscillator(); osc.type = 'sine'; osc.frequency.value = 40;
+                    filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 100;
+                    gain = audioCtx.createGain(); gain.gain.value = 0.3;
+                    osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start();
+                    isPlaying = true; e.target.innerText = '🔊';
+                } else {
+                    osc.stop(); isPlaying = false; e.target.innerText = '🔈';
+                }
+            });
+
+            // Countdown
+            const targetDate = new Date("Dec 1, 2026 00:00:00").getTime();
+            const cd = document.getElementById('countdown-timer');
+            setInterval(() => {
+                let diff = targetDate - new Date().getTime();
+                let d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                let h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)).toString().padStart(2, '0');
+                let m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+                let s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
+                cd.innerText = `${d} : ${h} : ${m} : ${s}`;
+            }, 1000);
+        };
+
+        // --- Render Loop ---
+        let lastTime = performance.now(), frames = 0;
+        const animate = () => {
+            requestAnimationFrame(animate);
+
+            // FPS
+            frames++;
+            let t = performance.now();
+            if (t >= lastTime + 1000) { document.getElementById('fps').innerText = `FPS: ${frames}`; frames = 0; lastTime = t; }
+
+            // Camera Parallax
+            camera.rotation.x += (targetCameraRot.x - camera.rotation.x) * 0.1;
+            camera.rotation.y += (targetCameraRot.y - camera.rotation.y) * 0.1;
+
+            // Hero Animations
+            if (globeGroup) {
+                globeGroup.children[0].rotation.y -= 0.002; // Atmosphere
+                globeGroup.children[1].rotation.y += 0.002; // Inner Atmo
+                globeGroup.children[2].rotation.y += 0.005; // Globe
+                if (window.cloudsMesh) window.cloudsMesh.rotation.y += 0.006; // Clouds
+            }
+            if (textMesh1 && textMesh2) {
+                textMesh1.material.emissiveIntensity = 0.6 + Math.sin(t * 0.003) * 0.4;
+            }
+
+            // About Shapes
+            if (shapesGroup && Math.abs(camera.position.y - (-20)) < 20) {
+                shapesGroup.children[0].rotation.x += 0.005; shapesGroup.children[0].rotation.y += 0.005;
+                shapesGroup.children[1].rotation.x -= 0.003; shapesGroup.children[1].rotation.y += 0.004;
+                shapesGroup.children[2].rotation.x += 0.006; shapesGroup.children[2].rotation.y -= 0.005;
+            }
+
+            // Carousel Animations & Hover
+            if (carouselGroup && Math.abs(camera.position.y - (-40)) < 20) {
+                if (!window.isDraggingCarousel) window.carouselVel += 0.0005; // auto rotate
+                carouselGroup.rotation.y += window.carouselVel;
+                window.carouselVel *= 0.95;
+
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(carouselGroup.children);
+                carouselGroup.children.forEach(c => {
+                    c.scale.lerp(new THREE.Vector3(1, 1, 1), 0.1);
+                    c.material.color.lerp(new THREE.Color(0xffffff), 0.1);
+                });
+                if (intersects.length > 0) {
+                    document.body.style.cursor = 'pointer';
+                    intersects[0].object.scale.lerp(new THREE.Vector3(1.15, 1.15, 1.15), 0.2);
+                    intersects[0].object.material.color.lerp(new THREE.Color(0x00f5ff), 0.2);
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            }
+
+            // Competitions Particles Morph
+            if (compParticlesGeo && Math.abs(camera.position.y - (-60)) < 25) {
+                let v = morphState.value;
+                const pos = compParticlesGeo.attributes.position.array;
+                if (v <= 1) {
+                    for (let i = 0; i < compParticlesCount * 3; i++) pos[i] = THREE.MathUtils.lerp(compTargetPos1[i], compTargetPos2[i], v);
+                } else if (v <= 2) {
+                    let tv = v - 1;
+                    for (let i = 0; i < compParticlesCount * 3; i++) pos[i] = THREE.MathUtils.lerp(compTargetPos2[i], compTargetPos3[i], tv);
+                }
+                compParticlesGeo.attributes.position.needsUpdate = true;
+                if (window.compMesh) window.compMesh.rotation.y += 0.001; // Add slow rotation
+            }
+
+            // Wormhole rotation
+            if (wormhole && Math.abs(camera.position.y - (-80)) < 25) {
+                wormhole.rotation.z += 0.002;
+            }
+
+            // Mouse Trail
+            if (window.trailMeshes && window.trailTarget) {
+                window.trailMeshes[0].position.lerp(window.trailTarget, 0.3);
+                window.trailMeshes[0].material.opacity = 1;
+                for (let i = 1; i < window.trailMeshes.length; i++) {
+                    window.trailMeshes[i].position.lerp(window.trailMeshes[i - 1].position, 0.4);
+                    window.trailMeshes[i].material.opacity = 1 - (i / window.trailMeshes.length);
+                }
+            }
+
+            composer.render();
+        };
+
+        // Start
+        init();
+    </script>
+</body>
+
+</html>
